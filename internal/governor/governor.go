@@ -14,7 +14,44 @@ import (
 	"time"
 
 	"github.com/jv-k/gh-runs/v2/internal/clock"
+	"github.com/jv-k/gh-runs/v2/internal/config"
 )
+
+// The Budget shares (settings R8, rate-governor R19): the fraction of the primary allowance
+// left before the reset that polling may plan to spend. A tier names a share without
+// numbering it (settings' resolved open question on named tiers), and these numbers are the
+// governor's internal mapping, tunable without a config migration.
+//
+// The share enters R8a's projection and nowhere else. It reaches the scheduler only as the
+// Readout's pressure, which is the one input ADR-0021 lets it arrive through, and it reaches
+// no write, because the pacing below reads none of it (ADR-0007).
+//
+// Greedy is the bare R8a projection: spend what is left, and demote only when the burn would
+// exhaust it before the reset. No share can exceed it, because a share above one would plan
+// to outspend the allowance, which is the account block PRD R4 exists to prevent. Normal is
+// chosen so the two bursts R8a calibrates its window against stay silent at the default:
+// the reference cold start's ~127 minutes projects to ~95, and a Purge's crawl's ~82 to ~61,
+// both past the longest reset of 60. Background spends a quarter, so polling yields to
+// anything else on the token well before the projection says the allowance is in danger.
+const (
+	shareBackground = 0.25
+	shareNormal     = 0.75
+	shareGreedy     = 1.0
+)
+
+// shareFor maps a Budget tier to its share. A tier config did not recognise reads as
+// normal, which is the default config itself falls back to, so an unknown value can never
+// read as a wider share than the default.
+func shareFor(t config.Tier) float64 {
+	switch t {
+	case config.TierBackground:
+		return shareBackground
+	case config.TierGreedy:
+		return shareGreedy
+	default:
+		return shareNormal
+	}
+}
 
 // AIMD limits from rate-governor R10 and R11. The ramp starts at the
 // documented-safe rate, adds a step per clean streak, halves on a rate-limit
@@ -97,18 +134,41 @@ type Governor struct {
 	// from lastRemaining rather than stored, so a recovering header clears it free.
 	inRateLimit bool
 	limitResume time.Time
+
+	// share is the Budget share R8a's projection is taken against (R19, settings R8). It
+	// is a policy input, set by SetBudget, and it is read by pressureLocked alone.
+	share float64
 }
 
 // New returns a Governor wrapping base and injecting clk for all timing (R21).
 // ADR-0012's sketch writes governor.New(base); the clock is the injection R21
 // and ADR-0011's import table both require, so it is a constructor parameter here.
+//
+// The Budget starts at normal, the tier config resolves when nothing states one, so a
+// governor nobody has configured behaves as the default does. main.go sets the loaded
+// tier before any request goes out.
 func New(base http.RoundTripper, clk clock.Clock) *Governor {
 	return &Governor{
 		base:          base,
 		clk:           clk,
 		writeRate:     documentedSafeRate,
 		lastRemaining: -1,
+		share:         shareFor(config.TierNormal),
 	}
+}
+
+// SetBudget adopts the operator's Budget tier (settings R8, rate-governor R19). main.go
+// calls it with the loaded tier at launch, and the root calls it again when the Settings
+// view changes the tier, so the change applies from the next Readout rather than the next
+// launch (settings R17).
+//
+// It moves the pressure projection and nothing else. The scheduler feels it as a Readout
+// that reports pressure sooner or later, which is the only route ADR-0021 allows a share to
+// reach it by, and a write never feels it at all (R19, AC14, ADR-0007).
+func (g *Governor) SetBudget(t config.Tier) {
+	g.mu.Lock()
+	defer g.mu.Unlock()
+	g.share = shareFor(t)
 }
 
 // RoundTrip paces writes (R2) and forwards the request to the network, then
@@ -424,6 +484,13 @@ func (g *Governor) effectiveRateLocked() float64 {
 // is projected to run out at a rate of nothing. A compiled percentage of the
 // limit appears nowhere: the same burst is fine on a healthy remaining and doomed
 // on a low one, which is exactly what a percentage cannot see (ADR-0007).
+//
+// The Budget share scales what the projection spends against (R19): the burn is
+// projected against the share of the remaining allowance polling may plan to use, so a
+// narrower tier reports pressure sooner on the same burn. It is a share of what is left,
+// not of the limit, so traffic the tool did not issue still narrows it (polling-scheduler
+// R13), and at greedy's share of one it is R8a's quotient unchanged. Exhaustion is still
+// immediate at remaining: 0, whatever the share.
 func (g *Governor) pressureLocked(now time.Time) bool {
 	if g.lastRemaining < 0 {
 		// No x-ratelimit-remaining has been observed, so there is nothing to
@@ -441,7 +508,7 @@ func (g *Governor) pressureLocked(now time.Time) bool {
 	if timeToReset <= 0 {
 		return false
 	}
-	return float64(g.lastRemaining)/burn < timeToReset
+	return g.share*float64(g.lastRemaining)/burn < timeToReset
 }
 
 // burnPerSecondLocked is the primary allowance consumed over the trailing five

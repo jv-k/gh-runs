@@ -1,10 +1,14 @@
 package main
 
 import (
+	"io"
 	"net/http"
 	"net/url"
 	"path/filepath"
+	"strconv"
+	"strings"
 	"testing"
+	"time"
 
 	"github.com/jonboulle/clockwork"
 	"gopkg.in/dnaeon/go-vcr.v4/pkg/cassette"
@@ -330,4 +334,94 @@ func TestTheConfiguredScopesReachTheTabs(t *testing.T) {
 			}
 		})
 	}
+}
+
+// burnBase answers every request with a 200 that costs one primary point, a healthy-looking
+// remaining and a reset 45 minutes past now, which is the reference cold start's account
+// state in internal/governor's pressure tests. It stands in for the network beneath the
+// governor, so the root can observe what the governor makes of a tier without a cassette.
+type burnBase struct{ clk clockwork.Clock }
+
+func (b burnBase) RoundTrip(*http.Request) (*http.Response, error) {
+	h := http.Header{}
+	h.Set("X-RateLimit-Remaining", "4811")
+	h.Set("X-RateLimit-Reset", strconv.FormatInt(b.clk.Now().Add(45*time.Minute).Unix(), 10))
+	return &http.Response{StatusCode: http.StatusOK, Header: h, Body: io.NopCloser(strings.NewReader("{}"))}, nil
+}
+
+// spendColdStart puts the reference cold start's ~189 primary requests through gov.
+func spendColdStart(t *testing.T, gov *governor.Governor) {
+	t.Helper()
+	for i := 0; i < 189; i++ {
+		req, err := http.NewRequest(http.MethodGet, "https://api.github.com/repos/o/r/actions/runs", nil)
+		if err != nil {
+			t.Fatalf("build request: %v", err)
+		}
+		resp, err := gov.RoundTrip(req)
+		if err != nil {
+			t.Fatalf("round trip: %v", err)
+		}
+		_ = resp.Body.Close()
+	}
+}
+
+// TestTheConfiguredBudgetReachesTheGovernor pins settings R8 at the composition root, the one
+// place the loaded tier and the component that prices polling meet. The Budget was decoded,
+// clamped, rendered as a Settings row and persisted, and nothing read it, so every tier polled
+// alike (issue #176).
+//
+// Both halves of the wire are asserted, the way TestTheConfiguredScopesReachTheTabs asserts
+// the scopes. The launch half builds the governor exactly as run() does and checks that the
+// loaded tier is the one it projects against: the same burst reads as pressure under
+// background and not under greedy, so a governor built without the tier would fail the
+// background row. The live half takes the root's SetBudget seam from tuiOptions and checks
+// that it moves that same governor, so a Settings change reaches it without a relaunch
+// (settings R17). The scheduler is not in either half, because the share reaches it only as
+// the Readout's pressure (ADR-0021), which internal/scheduler's AC9 test proves end to end.
+func TestTheConfiguredBudgetReachesTheGovernor(t *testing.T) {
+	for _, tc := range []struct {
+		tier config.Tier
+		want bool
+	}{
+		{config.TierGreedy, false},
+		{config.TierNormal, false},
+		{config.TierBackground, true},
+	} {
+		t.Run("launch/"+string(tc.tier), func(t *testing.T) {
+			clk := clockwork.NewFakeClock()
+			gov := newGovernor(burnBase{clk}, clk, tc.tier)
+			spendColdStart(t, gov)
+			if got := gov.Readout().Pressure; got != tc.want {
+				t.Errorf("budget %q at launch: pressure = %v, want %v (settings R8)", tc.tier, got, tc.want)
+			}
+		})
+	}
+
+	t.Run("live", func(t *testing.T) {
+		clk := clockwork.NewFakeClock()
+		gov := newGovernor(burnBase{clk}, clk, config.TierGreedy)
+		cl, err := newClients(store.NewTransport(gov, t.TempDir(), clk), gov, "dummy-fixed-token")
+		if err != nil {
+			t.Fatalf("build clients: %v", err)
+		}
+		opts := cl.tuiOptions(tuiDeps{
+			Config:    config.Config{Budget: config.TierGreedy},
+			Profile:   keys.Standard,
+			Clock:     clk,
+			Scheduler: scheduler.New(scheduler.Options{}),
+			Governor:  gov,
+			Downloads: t.TempDir(),
+		})
+		if opts.SetBudget == nil {
+			t.Fatal("the root was handed no SetBudget; a Settings change to the Budget reaches nothing (settings R8, R17)")
+		}
+		spendColdStart(t, gov)
+		if gov.Readout().Pressure {
+			t.Fatal("the reference cold start reported pressure under greedy (R8a)")
+		}
+		opts.SetBudget(config.TierBackground)
+		if !gov.Readout().Pressure {
+			t.Error("the root's SetBudget did not reach the governor on the transport chain (settings R17)")
+		}
+	})
 }

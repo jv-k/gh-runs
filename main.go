@@ -80,10 +80,10 @@ func run() int {
 
 	clk := clock.Real()
 
-	// Settings resolve first. The governor takes its Budget share from them at
-	// stage 2, and a bad config surfaces its diagnostics here, before any request
-	// goes out, rather than failing the run (settings R14). No CLI exists yet
-	// (stage 6), so the flag layer is empty and env locates the file (R1, R4).
+	// Settings resolve first. The governor takes its Budget share from them below, before
+	// any request goes out, and a bad config surfaces its diagnostics here rather than
+	// failing the run (settings R14). The flag layer is empty: env locates the file (R1,
+	// R4), and no flag overrides a setting today.
 	cfg, diags := config.Load(os.LookupEnv, config.Flags{})
 	for _, d := range diags {
 		fmt.Fprintln(os.Stderr, "gh-runs: config:", d.Message)
@@ -103,7 +103,7 @@ func run() int {
 	// test, injected through this same parameter one layer below the limiter
 	// (local-store R19a, ADR-0018 Consequences).
 	base := baseTransport()
-	gov := governor.New(limiter.New(base, limiter.Bound), clk)
+	gov := newGovernor(base, clk, cfg.Budget)
 	transport := store.NewTransport(gov, storeDir(), clk)
 
 	// go-gh installs our transport as opts.Transport with its own cache off
@@ -749,6 +749,11 @@ func (c clients) tuiOptions(d tuiDeps) tui.Options {
 		// the pane's only write is that one local file and never the API.
 		Config:       d.Config,
 		SaveSettings: func(prev, next config.Config) error { return config.Save(os.LookupEnv, prev, next) },
+		// A Budget tier changed in Settings reaches the governor that newGovernor handed the
+		// launch tier, so it applies from the next Readout rather than the next launch
+		// (settings R8, R17). It goes to the governor and not the scheduler: the share reaches
+		// the scheduler only as the Readout's pressure (ADR-0021, polling-scheduler R13, R14).
+		SetBudget: d.Governor.SetBudget,
 		// The detail pane fetches its Run's Jobs over the same client the whole tool shares,
 		// so the store revalidates and the governor accounts each request (ADR-0015). The
 		// clock is the tool's, so the pane's timing column reads the same wall clock as
@@ -831,6 +836,17 @@ func (c clients) tuiOptions(d tuiDeps) tui.Options {
 // http.DefaultTransport carrying a response-header timeout so a hung poll cannot delay
 // quit (ADR-0015's carry-forward). It replaces http.DefaultTransport at the foot of the
 // chain the governor and store nest above (ADR-0012, ADR-0018).
+// newGovernor builds the governor and limiter layers of the transport chain over base and
+// hands the governor the loaded Budget tier before any request can reach it (settings R8,
+// rate-governor R19). The tier moves the Readout's pressure projection and nothing else, so
+// the scheduler feels it as demotion and a write never feels it (ADR-0007, ADR-0021). It is
+// a function of its own so the root's wiring test builds the governor exactly as run() does.
+func newGovernor(base http.RoundTripper, clk clock.Clock, budget config.Tier) *governor.Governor {
+	gov := governor.New(limiter.New(base, limiter.Bound), clk)
+	gov.SetBudget(budget)
+	return gov
+}
+
 func baseTransport() http.RoundTripper {
 	if dt, ok := http.DefaultTransport.(*http.Transport); ok {
 		t := dt.Clone()
