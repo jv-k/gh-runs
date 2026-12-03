@@ -86,7 +86,7 @@ This is the same move run-lifecycle's resolved open question 5 made for cancel: 
 
 ## Amendment: a frozen set may hold a member that has no Item
 
-[cli-surface](../features/cli-surface/requirements.md) R28b and AC14c fix `--job-name` exactly: one request per Run holding a Job of that name, every other Run reported as a skip naming the absent Job, exit 0. None of the observable behaviour was ever open. What had no owner was the layer that carries a Run which matched nothing, because three things stated above are each right and jointly leave it no seat (issue #161).
+[cli-surface](../features/cli-surface/requirements.md) R28b and [run-lifecycle](../features/run-lifecycle/requirements.md) AC14c fix `--job-name` exactly: one request per Run holding a Job of that name, every other Run reported as a skip naming the absent Job, exit 0. None of the observable behaviour was ever open. What had no owner was the layer that carries a Run which matched nothing, because three things stated above are each right and jointly leave it no seat (issue #161).
 
 `Summary`'s skips are stamped by `Plan` onto Items, so a skip wants an Item. The amendment above makes `Plan` refuse any non-Job Item under `OpRerunJob`, so the Run cannot borrow a `RunItem` to ride in on. And `skipFor` derives every `SkipReason` from the operation, the Item and the repository alone, whereas "no Job of that name in this Run" is derivable from none of the three: it is knowledge only the by-name resolver holds.
 

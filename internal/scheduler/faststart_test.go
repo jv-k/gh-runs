@@ -9,7 +9,7 @@ import (
 
 // runsListings counts the Run listings that have reached the wire, answered or not. It is
 // the request AC16 counts, and it is deliberately narrower than the whole wire: the
-// Workflow listing the fan-out joins against (ADR-0014, workflowStates) is a different
+// Workflow listing the fan-out joins against (ADR-0014, workflowList) is a different
 // resource, and a repository's opening poll issues one of each. AC16 bounds the Run
 // listings at one and says nothing about any other resource.
 func (c *countingRT) runsListings() int { return c.countIssued("/actions/runs") }

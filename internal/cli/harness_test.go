@@ -189,7 +189,7 @@ func newHarnessOverBase(t *testing.T, base http.RoundTripper) *harness {
 	env := map[string]string{}
 	// The write half's ops engine over the same chain, with a deletion log in a temp
 	// dir a test can inspect (purge R28, R29). The snapshot defaults to o/r writable,
-	// the repository the delete cassettes use; withSnapshot overrides it.
+	// the repository the delete cassettes use; withWritable and withEmptySnapshot override it.
 	logDir := t.TempDir()
 	purge := ops.New(ops.Options{
 		Client:           client,

@@ -87,13 +87,8 @@ func TestBulkRerunStillConfirms(t *testing.T) {
 // State and nothing else.
 func TestRerunInertForOrphanedRun(t *testing.T) {
 	id := repoID("o", "r")
-	orphan := func(runID int64, started time.Time) domain.Run {
-		r := mkRun(runID, "o", "r", "CI", domain.StatusCompleted, domain.ConclusionFailure, started)
-		r.WorkflowState = domain.StateDeleted
-		return r
-	}
 	m := newFeedWithOps(t)
-	m = feedRuns(m, id, orphan(1, t0), orphan(2, t0.Add(-time.Minute)))
+	m = feedRuns(m, id, orphanRun(1, "o", "r", "CI", t0), orphanRun(2, "o", "r", "CI", t0.Add(-time.Minute)))
 	m = m.Update2(press("space")) // select the top Run
 	m = m.Update2(press("down"))
 	m = m.Update2(press("space")) // select the next, so a re-run would otherwise be a bulk modal

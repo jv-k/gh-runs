@@ -289,9 +289,9 @@ func (o *Ops) executeDelete(ctx context.Context, plan Plan, emit progressFunc) (
 // is holding, and for the second the surface's headline ("the deletion log failed") is
 // approximate: the correcting words are on the reason line directly below it, and the
 // counts, StoppedEarly and the exit code are all right either way. Splitting them needs a
-// second Summary field for a state nothing can currently reach, because the second
-// deletion caller does not exist yet (see the deleting gate in ops.go). Worth revisiting
-// when storage-reclamation wires its launcher and makes it real.
+// second Summary field. The state is reachable now that storage-reclamation launches
+// in-process beside the Feed's Purge (see the deleting gate in ops.go), so this is worth
+// revisiting.
 func (o *Ops) logUnavailable(plan Plan, reason string) Summary {
 	return Summary{
 		Total:     plan.Total(),

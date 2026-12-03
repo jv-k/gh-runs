@@ -21,7 +21,7 @@ $ gh api "user/repos?per_page=100&affiliation=owner,collaborator,organization_me
 200
 ```
 
-**The `Link` header's shape, in `pass_basic.yaml`.** The live header percent-encodes the commas the request sent, so `rel="next"` reads `affiliation=owner%2Ccollaborator%2Corganization_member&page=2`. `enumerate` re-requests that URL verbatim, so page 2's taped request carries the encoded form and not the raw one. `rel="last"` is present alongside `rel="next"`, which the fixture also reflects. The code reads neither `rel="last"` nor `total_count` ([ADR-0005](../../../docs/adr/0005-pagination-and-total-count.md)), so its presence is recorded rather than relied on.
+**The `Link` header's shape, in `pass_basic.yaml`.** The live header percent-encodes the commas the request sent, so `rel="next"` reads `affiliation=owner%2Ccollaborator%2Corganization_member&page=2`. `enumerate` re-requests that URL verbatim, so page 2's taped request carries the encoded form and not the raw one. `rel="last"` is present alongside `rel="next"`, which the fixture also reflects. The code reads neither `rel="last"` nor `total_count` ([ADR-0005](../../../docs/adr/0005-hybrid-filtered-live-unfiltered-purge.md)), so its presence is recorded rather than relied on.
 
 ## The retirement fixtures, and the one thing measured about them
 
@@ -29,7 +29,7 @@ $ gh api "user/repos?per_page=100&affiliation=owner,collaborator,organization_me
 
 Two properties are deliberate rather than incidental.
 
-**The probes carry no `ETag`.** A re-probe is then unconditional, so every request for one repository matches on method and URL alone and the interactions play in the order they are taped. R23 is defined over consecutive answers, and a sequence is not expressible under replayable interactions, so these five are the only fixtures here played with each interaction consumed once (`withSequentialReplay`).
+**The probes carry no `ETag`.** A re-probe is then unconditional, so every request for one repository matches on method and URL alone and the interactions play in the order they are taped. R23 is defined over consecutive answers, and a sequence is not expressible under replayable interactions, so these five and `retire_from_reload.yaml` are the only fixtures here played with each interaction consumed once (`withSequentialReplay`).
 
 **The two 403 bodies are the whole point of those two files.** They differ only in `documentation_url`, and that field is what the governor's classifier reads. `retire_authorization_403.yaml` names the reference page for the endpoint the probe requested, so the verdict is authorization and the failure counts. `retire_ratelimited_403.yaml` names a rate-limit page, which names no resource of ours, so the verdict is rate limiting and the failure counts for nothing. AC16 requires exactly this: a bare 403 classifies as rate limiting by default and would satisfy the criterion for the wrong reason.
 

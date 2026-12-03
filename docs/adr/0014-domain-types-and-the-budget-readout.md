@@ -78,6 +78,9 @@ type Repo struct {
 	Permissions Permissions `json:"permissions"`
 	Archived    bool        `json:"archived"`
 	Disabled    bool        `json:"disabled"`
+
+	// Added after this ADR, for workflow-dispatch R23's default ref.
+	DefaultBranch string `json:"default_branch"`
 }
 
 // Permissions is the API's five-boolean permissions object, verbatim.

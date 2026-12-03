@@ -8,7 +8,7 @@
 
 ## Status
 
-2.0.0 is code complete and untagged, so there is no release to install from yet. `go install` from `main` works today, and the `gh extension install` path opens with the first v2 tag.
+2.0.0-alpha.0 is published as a prerelease. 2.0.0 stable is not tagged yet, so `gh extension install` needs the `--pin` shown below until it is. `go install` from `main` also works.
 
 ## Install
 
@@ -32,7 +32,7 @@ go install github.com/jv-k/gh-runs/v2@main     # today
 go install github.com/jv-k/gh-runs/v2@latest   # once 2.0.0 is tagged
 ```
 
-**Homebrew** ships from `jv-k/homebrew-tap` starting at 2.0.0 stable. The tap does not exist yet, so for now Homebrew is a plan rather than a channel ([ADR-0002](docs/adr/0002-go-gh-with-dual-distribution.md)).
+**Homebrew** ships from `jv-k/homebrew-tap` starting at 2.0.0 stable. The tap has no gh-runs formula yet, so for now Homebrew is a plan rather than a channel ([ADR-0002](docs/adr/0002-go-gh-with-dual-distribution.md)).
 
 ## Authentication
 
@@ -52,7 +52,7 @@ Bare `gh runs` opens the TUI, and so does bare `gh runs delete`. It refuses to s
 
 | Tab | What it holds |
 |---|---|
-| **Feed** (`1`) | Runs across your repositories, updating as they are invoked, with a badge for the ones blocked on a human decision |
+| **Runs** (`1`), the Feed | Runs across your repositories, updating as they are invoked, with a badge for the ones blocked on a human decision |
 | **Workflows** (`2`) | Every Workflow, its state, and the `workflow_dispatch` form |
 | **Storage** (`3`) | Caches and Artifacts by size, largest first, and the reclamation that deletes them |
 
@@ -89,7 +89,7 @@ Four commands run without the TUI, so the Runs half of the tool is scriptable.
 
 ```sh
 gh runs list --status failure --limit 100
-gh runs list --all-repos --workflow ci.yml --json databaseId,conclusion
+gh runs list --all-repos --workflow 161335 --json databaseId,conclusion   # --workflow takes a Workflow ID
 
 gh runs delete --all-repos --status failure --dry-run          # report, delete nothing
 gh runs delete --all-repos --status failure --all --yes

@@ -116,28 +116,6 @@ func TestOrphanedRunOffersNoRerun(t *testing.T) {
 	}
 }
 
-// TestOrphanedRunOffersNoRerunWithThePaneClosed pins that the exclusion is a property of
-// the Run and not of whether the operator happens to have the detail pane open. The Run
-// carries its Workflow's State, so the gate reads the Run.
-func TestOrphanedRunOffersNoRerunWithThePaneClosed(t *testing.T) {
-	m := newOrphanFeed(t,
-		orphanRun(1, "acme", "legacy", "Old Pipeline", t0),
-		orphanRun(2, "acme", "legacy", "Old Pipeline", t0.Add(-time.Minute)),
-	)
-
-	m = m.Update2(press("space"))
-	m = m.Update2(press("down"))
-	m = m.Update2(press("space")) // two Orphaned Runs selected, and no pane open
-	m = m.Update2(press("R"))
-
-	if m.detailOpen {
-		t.Fatal("precondition: the detail pane is open, so this asserts nothing new")
-	}
-	if m.confirmOpen {
-		t.Errorf("a re-run was offered over Orphaned Runs while the pane was closed (R18, AC15)")
-	}
-}
-
 // TestMixedSelectionRerunsTheHealthyRuns pins the limb that matters most. R18 excludes a
 // Run whose Workflow is deleted, never a batch that contains one. Dropping the whole
 // operation would silently discard the healthy Runs the operator selected beside it, with

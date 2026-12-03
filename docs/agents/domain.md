@@ -15,7 +15,7 @@ This is a single-context repo. There is no `CONTEXT-MAP.md` and no per-package c
 /
 ├── docs/
 │   ├── CONTEXT.md            <- binding glossary
-│   ├── adr/                  <- fourteen decisions and the options they beat
+│   ├── adr/                  <- decisions and the options they beat
 │   ├── features/             <- one requirements.md per capability
 │   ├── PRD.md
 │   └── BUILD-ORDER.md
