@@ -96,10 +96,10 @@ type Ops struct {
 	// refuses to start rather than risk splitting it. Non-deletion walks write no log and
 	// are not gated: a Workflow toggle beside a running Purge touches nothing shared.
 	//
-	// As built no surface can reach this: the Feed's Purge is the only in-process launcher,
-	// and logview's and storage's planners stop at Plan. It is here because the callers that
-	// make it reachable are named and queued (log-viewer R17, storage-reclamation R17) and
-	// because the harm is silent and permanent, not because a second caller exists today.
+	// It is reachable: the Feed's Purge, the Storage tab's Reclamation and the log viewer's
+	// log deletion all launch in-process through Start, so two can overlap
+	// (storage-reclamation R17, log-viewer R17). The harm it prevents is silent and
+	// permanent, which is why it costs one CAS per deletion.
 	deleting atomic.Bool
 }
 

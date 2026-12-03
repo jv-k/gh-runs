@@ -1,0 +1,19 @@
+---
+version: 2
+# One clean log DELETE, 204 No Content, against the open Run's logs endpoint, for the
+# pane's launch test (log-viewer R17). It is the ops suite's delete_log_ok tape aimed at the
+# repository the pane tests open over. The URL is runs/{id}/logs, deleting the Run's logs
+# and leaving the Run, and no other interaction is taped, so a request for anything else,
+# the Run's own endpoint included, fails under replay-only.
+interactions:
+    - id: 0
+      request:
+        method: DELETE
+        url: https://api.github.com/repos/cli/cli/actions/runs/4675883901/logs
+      response:
+        status: 204 No Content
+        code: 204
+        body: ""
+        headers:
+            X-Ratelimit-Remaining: ["4900"]
+            X-Ratelimit-Reset: ["1789000000"]
