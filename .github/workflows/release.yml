@@ -12,9 +12,12 @@ name: Release
 # the tag contains a hyphen, so v2.0.0-alpha.0 is a prerelease and v2.0.0 is stable. That is
 # the semver prerelease rule, and it is what keeps the alpha safe: gh extension install
 # resolves an unpinned install through repos/{owner}/{repo}/releases/latest, which skips
-# prereleases. Testers opt in with:
+# prereleases. Testers install an alpha with:
 #
-#   gh extension install jv-k/gh-runs --pin v2.0.0-alpha.0
+#   go install github.com/jv-k/gh-runs/v2@v2.0.0-alpha.0
+#
+# --pin cannot reach a prerelease until a stable release exists, because gh checks
+# releases/latest for platform assets before it reads the pin (ADR-0002, #205).
 #
 # The action has no prerelease input, so the tag name is the only control. A tag without a
 # hyphen publishes as stable and becomes the default install for everyone.

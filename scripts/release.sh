@@ -150,7 +150,7 @@ done
 printf '%s==>%s releasing from %s at %s\n' "$bold" "$reset" "$branch" "$(git rev-parse --short HEAD)"
 printf '    %stag: %s%s\n' "$dim" "$tag" "$reset"
 case "$version" in
-  *-*) printf '    %sprerelease: gh extension install ignores it unless a tester passes --pin %s%s\n' "$dim" "$tag" "$reset" ;;
+  *-*) printf '    %sprerelease: gh extension install skips it; testers use go install at %s, or --pin once a stable release exists%s\n' "$dim" "$tag" "$reset" ;;
   *)   printf '    %sstable: this becomes the default install for everyone%s\n' "$dim" "$reset" ;;
 esac
 printf '    %spushing the tag triggers .github/workflows/release.yml, which builds and publishes the binaries%s\n\n' "$dim" "$reset"

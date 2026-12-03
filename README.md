@@ -8,7 +8,7 @@
 
 ## Status
 
-2.0.0-alpha.0 is published as a prerelease. 2.0.0 stable is not tagged yet, so `gh extension install` needs the `--pin` shown below until it is. `go install` from `main` also works.
+2.0.0-alpha.0 is published as a prerelease. Until 2.0.0 stable is tagged, `go install` is the only way to install it, as shown below.
 
 ## Install
 
@@ -19,16 +19,13 @@ gh extension install jv-k/gh-runs
 gh runs
 ```
 
-That resolves the latest stable release. Prereleases are invisible to it, so a tester opts into one by naming the tag:
-
-```sh
-gh extension install jv-k/gh-runs --pin v2.0.0-alpha.0
-```
+That resolves the latest stable release. Before 2.0.0 is tagged it fails, and `--pin v2.0.0-alpha.0` does not help: gh decides whether the repository is installable from its latest stable release before it reads the pin, and this repository has none yet ([#205](https://github.com/jv-k/gh-runs/issues/205)).
 
 **As a standalone binary.** The command is `gh-runs`, and it needs no gh:
 
 ```sh
-go install github.com/jv-k/gh-runs/v2@main     # today
+go install github.com/jv-k/gh-runs/v2@v2.0.0-alpha.0   # the alpha
+go install github.com/jv-k/gh-runs/v2@main             # the tip of main
 go install github.com/jv-k/gh-runs/v2@latest   # once 2.0.0 is tagged
 ```
 
