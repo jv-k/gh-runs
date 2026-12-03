@@ -87,8 +87,8 @@ const (
 
 // Tier is the Budget setting: a named share of the primary rate limit the tool
 // may spend polling, never a percentage and never an interval (settings R8 and
-// its resolved open question). The governor maps a Tier to an internal rate;
-// config only carries which tier was chosen.
+// its resolved open question). The governor maps a Tier to an internal share
+// (rate-governor R19); config only carries which tier was chosen.
 type Tier string
 
 const (

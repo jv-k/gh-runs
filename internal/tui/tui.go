@@ -136,6 +136,13 @@ type Options struct {
 	// class nothing else needs. That is the same pull-based shape ADR-0020 chose over an
 	// event for retirement itself.
 	FullRefresh func()
+	// SetBudget hands a Budget tier changed in Settings to the governor, which prices the
+	// Readout's pressure from it and so the scheduler's demotion (settings R8, R17,
+	// rate-governor R19). main.go binds it to the governor on the transport chain, which
+	// already holds the launch tier, so the root calls it on a change and never at
+	// construction. A nil SetBudget makes the row edit the file alone, which a headless test
+	// uses.
+	SetBudget   func(config.Tier)
 	Revalidated func() time.Time
 	SetViewport func([]domain.RepoID)
 	SetFilter   func(filter.Filter)
@@ -243,6 +250,12 @@ type Model struct {
 	fullRefresh func()
 	revalidated func() time.Time
 
+	// setBudget is Options.SetBudget, and budget is the tier it was last handed, seeded from
+	// the launch config the governor was constructed with. applyBudget compares against it so
+	// the governor hears a change once rather than on every key the pane receives.
+	setBudget func(config.Tier)
+	budget    config.Tier
+
 	lastReadout governor.Readout
 	haveReadout bool
 
@@ -346,6 +359,8 @@ func New(opts Options) Model {
 		membership:   opts.Membership,
 		fullRefresh:  opts.FullRefresh,
 		revalidated:  opts.Revalidated,
+		setBudget:    opts.SetBudget,
+		budget:       opts.Config.Budget,
 		settings:     set,
 		running:      running.New(opts.Profile).WithRetrier(opts.Retrier),
 		terminalDark: true,
@@ -411,6 +426,28 @@ func (m Model) applyProfile() Model {
 		m.tabs[i] = m.tabs[i].SetProfile(p)
 	}
 	m.running = m.running.SetProfile(p)
+	return m
+}
+
+// applyBudget hands the Budget tier the Settings pane holds to the governor when it differs
+// from the one last handed over (settings R8, R17). It is applyProfile's sibling in timing
+// and differs in direction: the other three push into views the root holds, and this one
+// calls out to the governor, because the governor is what prices the Readout's pressure and
+// the scheduler demotes on that Readout alone (rate-governor R19, ADR-0021). The scheduler is
+// never told, which is the constraint ADR-0021 put on the share: it reaches the scheduler
+// only through the Readout.
+//
+// It runs on a change and not at construction, for applyProfile's reason: main.go handed the
+// governor the loaded tier before the first request, so the launch value is already applied.
+func (m Model) applyBudget() Model {
+	t := m.settings.Config().Budget
+	if t == m.budget {
+		return m
+	}
+	m.budget = t
+	if m.setBudget != nil {
+		m.setBudget(t)
+	}
 	return m
 }
 
@@ -644,11 +681,11 @@ func (m Model) handleKey(k tea.KeyPressMsg) (tea.Model, tea.Cmd) {
 	if m.settings.IsOpen() {
 		var cmd tea.Cmd
 		m.settings, cmd = m.settings.Update(k)
-		// The theme, the timestamp form and the keybinding profile apply from the next frame
-		// rather than the next launch (R17). All three are read back off the pane here, which
-		// is the whole mechanism: the root pulls after every key it routed, and the pane
-		// pushes nothing and issues no Cmd for any of them.
-		return m.applyPalette().applyTimestamp().applyProfile(), cmd
+		// The theme, the timestamp form, the keybinding profile and the Budget apply from the
+		// next frame rather than the next launch (R17). All four are read back off the pane
+		// here, which is the whole mechanism: the root pulls after every key it routed, and
+		// the pane pushes nothing and issues no Cmd for any of them.
+		return m.applyPalette().applyTimestamp().applyProfile().applyBudget(), cmd
 	}
 	if m.tabs[m.active].CapturesInput() {
 		return m.routeKeyToActive(k)
