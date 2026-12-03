@@ -8,7 +8,7 @@
 // HandleKey its opener drives, and it is imported by rundetail, which opens it over a Job
 // (ADR-0011's pane contract). It imports the confirm pane it opens over its one-log frozen
 // set, which is the one import direction the pane contract permits, and the ops engine that
-// freezes and executes that set. It never imports rundetail (its opener), the feed, or a tab
+// freezes, confirms and starts that set. It never imports rundetail (its opener), the feed, or a tab
 // (ADR-0011, BUILD-ORDER: "logview cannot reach back up to rundetail").
 //
 // Logs are the most attacker-controlled text in the tool: a Workflow author prints arbitrary
@@ -23,6 +23,7 @@
 package logview
 
 import (
+	"context"
 	"strings"
 
 	"charm.land/bubbles/v2/key"
@@ -35,13 +36,19 @@ import (
 	"github.com/jv-k/gh-runs/v2/internal/tui/confirm"
 )
 
-// Planner freezes a selection into an ops.Plan: the shared entry to the confirmation chain
-// (ADR-0019). *ops.Ops satisfies it. It is a narrow interface so the pane depends on the one
-// call it makes, and a golden test with no planner leaves it nil, where the delete key is
-// inert (the destructive action stays disabled until the planner and the discovered
+// Planner is the whole confirmation chain the pane drives, in the order ADR-0019 fixes:
+// Plan freezes the one-log set and prices its friction, Confirm validates the operator's
+// answer into a Confirmed the pane cannot forge, and Start runs it and returns the progress
+// stream (ADR-0015). *ops.Ops satisfies it. It is the Storage tab's Planner, and one
+// interface rather than three for the same reason: a Plan is only useful to Confirm and a
+// Confirmed only to Start, so a pane wired with the freeze and not the execution is the state
+// #179 found this one in. A golden test with no planner leaves it nil, where the delete key
+// is inert (the destructive action stays disabled until the planner and the discovered
 // capability data are wired, repo-discovery R8).
 type Planner interface {
 	Plan(op ops.Operation, sel []ops.Item, repos map[domain.RepoID]domain.Repo, unmatched ...ops.Unmatched) (ops.Plan, error)
+	Confirm(p ops.Plan, in ops.Input) (ops.Confirmed, error)
+	Start(ctx context.Context, c ops.Confirmed) (ops.Started, error)
 }
 
 // Options carries the pane's construction seams, filled by main.go through rundetail. Fetch
@@ -287,10 +294,11 @@ func (m Model) HandleKey(k tea.KeyPressMsg) (Model, tea.Cmd, bool) {
 
 // handleConfirmKey drives the delete confirmation while it is open, routing every key to the
 // pane and acting on its Outcome. An abort dismisses it having issued nothing (AC6); a
-// confirmation closes it holding the confirmed Plan, and launching Execute over that Plan is
-// the running surface this stage defers, exactly as the Feed defers launching a Purge and the
-// Storage tab a reclamation from a confirmed Plan (ADR-0011, ADR-0015). The single Execute
-// mutation entry is proved end to end at the ops layer against a cassette (log-viewer R17).
+// confirmation closes it and launches the log deletion over the Plan and Input the pane
+// collected, exactly as the Feed launches a Purge and the Storage tab a Reclamation from a
+// confirmed Plan, onto the root's shared running surface (log-viewer R17, ADR-0011,
+// ADR-0015). The confirmation is the only way in: nothing reaches launch but a Confirmed
+// outcome, so no path from a selection reaches a DELETE without it (R17).
 func (m Model) handleConfirmKey(k tea.KeyPressMsg) (Model, tea.Cmd, bool) {
 	var cmd tea.Cmd
 	m.confirm, cmd = m.confirm.Update(k)
@@ -299,11 +307,46 @@ func (m Model) handleConfirmKey(k tea.KeyPressMsg) (Model, tea.Cmd, bool) {
 		m.confirm = m.confirm.Close()
 		m.confirmOpen = false
 	case confirm.Confirmed:
+		plan, in := m.confirm.Plan(), m.confirm.Input()
 		m.confirm = m.confirm.Close()
 		m.confirmOpen = false
-		m.status = "Log deletion confirmed for Run #" + itoa(m.run.RunNumber) + "."
+		return m, tea.Batch(cmd, m.launch(plan, in)), true
 	}
 	return m, cmd, true
+}
+
+// launch runs the confirmed set and hands back the progress stream (ADR-0015: the initiating
+// Cmd's first message hands that channel to the root, which adapts it and broadcasts).
+// Confirm and Start both happen inside the Cmd rather than in Update, because Update must
+// stay non-blocking and Start spawns. It is the Storage tab's launch unchanged: a log
+// deletion is the same walk over a frozen set under the same failure contract, differing
+// only in the Kind the running surface names (R17, purge R29).
+func (m Model) launch(plan ops.Plan, in ops.Input) tea.Cmd {
+	if m.planner == nil {
+		return nil
+	}
+	planner := m.planner
+	return func() tea.Msg {
+		confirmed, err := planner.Confirm(plan, in)
+		if err != nil {
+			return ops.LaunchFailed{Op: plan.Operation(), Kind: plan.Kind(), Err: err}
+		}
+		// context.Background rather than a context threaded from main.go: the operation's
+		// lifetime is its own, and Started.Cancel is the stop (purge R16). The walk must not
+		// end because the operator closed the pane that started it.
+		//
+		// A refusal here is reported rather than dropped, and the one a running operation
+		// makes likely is ErrBusy: the engine runs one deletion at a time so the deletion log
+		// is never split (purge R29). The Confirmed is unspent in that case, but the modal has
+		// closed, so the operator confirms again once the running one is over. Holding a live
+		// Confirmed across that wait would be a resolved set kept on the side, which is the
+		// shape purge R23 refuses.
+		st, err := planner.Start(context.Background(), confirmed)
+		if err != nil {
+			return ops.LaunchFailed{Op: plan.Operation(), Kind: plan.Kind(), Err: err}
+		}
+		return st
+	}
 }
 
 // handleSearchKey drives the search input (R21). Enter accepts the query and jumps to the
