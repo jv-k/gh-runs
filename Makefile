@@ -69,8 +69,9 @@ check: ## Everything CI runs on a pull request
 #   make bump ARGS='--preid alpha'    # 2.0.0-alpha.0, a prerelease
 #
 # A prerelease tag is what makes an alpha safe to publish: `gh extension install`
-# resolves through releases/latest, which skips prereleases, so only a tester
-# naming the tag with --pin sees it (ADR-0002).
+# resolves through releases/latest, which skips prereleases. Before the first
+# stable release, --pin cannot reach one either, so testers use go install at the
+# tag (ADR-0002, #205).
 
 VERBUMP ?= verbump
 VERSION ?=

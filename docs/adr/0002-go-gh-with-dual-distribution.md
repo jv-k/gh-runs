@@ -45,7 +45,9 @@ Two remedies were rejected.
 
 Goreleaser's stock naming title-cases the OS and joins with underscores, which does not match, and a mismatch produces a release that looks complete and installs nowhere. Release automation therefore uses `cli/gh-extension-precompile`, gh's own action, which already names assets to this convention.
 
-**Prereleases are invisible to `gh extension install`, which is what makes an alpha safe.** gh resolves an unpinned install through `repos/{owner}/{repo}/releases/latest`, and GitHub defines that endpoint as the most recent non-prerelease, non-draft release. A release marked prerelease is therefore skipped. Testers opt in explicitly with `gh extension install jv-k/gh-runs --pin v2.0.0-alpha.0`, which resolves through `releases/tags/{tag}` instead and does see it.
+**Prereleases are invisible to `gh extension install`, which is what makes an alpha safe.** gh resolves an unpinned install through `repos/{owner}/{repo}/releases/latest`, and GitHub defines that endpoint as the most recent non-prerelease, non-draft release. A release marked prerelease is therefore skipped. Testers install an alpha with `go install github.com/jv-k/gh-runs/v2@v2.0.0-alpha.0`.
+
+**`--pin` cannot reach a prerelease until a stable release exists (#205).** gh's `Manager.Install` decides whether the repository is a binary extension before it reads the pin, and it decides from `releases/latest`. While every release is a prerelease that endpoint answers 404, so install fails with "no usable release artifact or script found" and `installBin`, the only path that honours `--pin`, never runs. Un-prereleasing the alpha would make it everyone's default, which is what the hyphen rule exists to prevent. So until 2.0.0 is tagged, `go install` is the alpha's only channel. Once a stable release with platform assets exists, `--pin` reaches every later prerelease.
 
 **Homebrew ships from a personal tap, `jv-k/homebrew-tap`.** homebrew-core's notability guidance sits above this repository's 42 stars, and core would also own the formula's update cadence. A tap is the channel we control, and it keeps Homebrew and the extension on the same release.
 
