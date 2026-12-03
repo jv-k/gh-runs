@@ -2,7 +2,8 @@
 # reaches for: it is already installed everywhere this builds, and it keeps the
 # release flags in one reviewed place instead of in someone's shell history.
 #
-# The release path is `make bump`. See ADR-0026 for why the version lives where
+# The release path is scripts/release.sh, and `make bump` is its short form
+# without the preflight. See ADR-0026 for why the version lives where
 # it does, and .verbumprc for the flags every bump inherits.
 
 SHELL := /bin/bash

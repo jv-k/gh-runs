@@ -130,7 +130,7 @@ type Budget interface {
 // stays dark, which is the honest reading of a join that was never made.
 //
 // It is called at most once per repository per process, whatever it returns, so an
-// implementation owes no memo of its own and pays for no backoff (workflowStates).
+// implementation owes no memo of its own and pays for no backoff (workflowList).
 // An incomplete listing is returned as what it is rather than as an error, so the
 // Workflows on the first page still resolve.
 type WorkflowLister func(domain.RepoID) ([]domain.Workflow, error)

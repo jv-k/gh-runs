@@ -11,7 +11,7 @@
 # working because the Command Line Tools moved is a release path that gets run
 # with --no-hooks, which is the same as not having a gate.
 #
-# The steps mirror .github/workflows/go-ci.yml (build, vet, test) and
+# The steps mirror .github/workflows/go-ci.yml (build, vet, test, golangci-lint) and
 # .github/workflows/writing-style.yml (deslopper). Neither of those runs on a tag
 # push, so this really is the last gate before a release, not a preview of one.
 
