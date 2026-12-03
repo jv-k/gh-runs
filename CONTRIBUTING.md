@@ -2,12 +2,9 @@
 
 Thanks for looking. This project follows the [Code of Conduct](CODE_OF_CONDUCT.md).
 
-## Start here: there is no Go code yet
+## Start with the docs
 
-v2 is a rewrite of a v1 bash script, and it is currently a design, not a program. Nothing is
-installable from `main`. That makes the useful contribution today **docs review**, not code.
-
-The design is written down and meant to be argued with:
+v2 is a Go rewrite of a v1 bash script. The design is written down and meant to be argued with:
 
 - [docs/PRD.md](docs/PRD.md) is the product definition
 - [docs/features/](docs/features/) holds the requirements, each ending in its own Open questions
@@ -15,9 +12,10 @@ The design is written down and meant to be argued with:
 - [docs/BUILD-ORDER.md](docs/BUILD-ORDER.md) says what gets built first
 - [docs/CONTEXT.md](docs/CONTEXT.md) defines the terms the rest use
 
-`docs/` is the canon. If the code and the docs disagree, that is a bug in one of them. Changing a
-decision means writing an ADR, not editing the old one in place. An ADR is a record of what was
-decided and why, so it stays even when it is superseded.
+`docs/` is the canon. If the code and the docs disagree, that is a bug in one of them. Reversing a
+decision means writing a new ADR, not editing the old one in place. An ADR is a record of what was
+decided and why, so it stays even when it is superseded. Closing a risk an ADR left open is the
+exception: that is amended in place, as ADR-0006 and ADR-0019 were.
 
 The Open questions sections are real. Answering one, or showing that a requirement is wrong, is worth
 more than a typo fix.

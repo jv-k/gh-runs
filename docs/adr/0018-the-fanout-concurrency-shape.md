@@ -22,7 +22,7 @@ Innermost, because a slot must measure what the cap measures. GitHub's 100 count
 
 ## Execution: a goroutine per due poll
 
-Each due tick spawns a goroutine that issues the request, decodes, stamps `Repo` and `WorkflowName` ([ADR-0014](./0014-domain-types-and-the-budget-readout.md)), and sends the event. Single-flight already bounds live goroutines at the poll-set size, ~26 at reference, and the transport limiter bounds the wire at 10, so nothing else needs bounding. Decode and stamp happen in the worker, so nothing heavier than a channel receive ever sits in the render path, and a send blocked on a busy TUI stalls only that repository's goroutine, a case the skip rule already covers.
+Each due tick spawns a goroutine that issues the request, decodes, stamps `Repo` (and `WorkflowName` once the name join lands, [ADR-0015](./0015-the-async-model.md)) ([ADR-0014](./0014-domain-types-and-the-budget-readout.md)), and sends the event. Single-flight already bounds live goroutines at the poll-set size, ~26 at reference, and the transport limiter bounds the wire at 10, so nothing else needs bounding. Decode and stamp happen in the worker, so nothing heavier than a channel receive ever sits in the render path, and a send blocked on a busy TUI stalls only that repository's goroutine, a case the skip rule already covers.
 
 ## Pressure moves intervals, never the bound
 

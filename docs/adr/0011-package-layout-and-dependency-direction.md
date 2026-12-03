@@ -20,6 +20,7 @@ The canon says what to build and never says where the code goes. Sixteen feature
     ├── approvals/           Classifies a Run blocked on a human decision.
     ├── ghlink/              Parses GitHub's Link header for the rel="next" URL.
     ├── limiter/             Bounds the requests in flight on the wire.
+    ├── version/             The build's version. Imports nothing internal (ADR-0026).
     ├── ghclient/            go-gh construction, host qualification, the GH_TOKEN contract.
     ├── workflowlist/        One repository's Workflow listing. A tab, an engine and the CLI, see below.
     ├── store/               local-store. The RoundTripper, ETags, payloads.
@@ -72,9 +73,9 @@ Expanded, the edges that matter:
 | `workflowlist` | `domain`, `ghlink` | everything but `domain` and `ghlink` |
 | `store` | `domain`, `clock` | `ghclient`, `governor`, `scheduler` |
 | `governor` | `domain`, `clock`, `config` | `store`, `scheduler`, `ops` |
-| `discovery` | `domain`, `clock`, `ghclient`, `store`, `governor` | `scheduler`, `tui` |
+| `discovery` | `domain`, `clock`, `ghclient`, `ghlink`, `store`, `governor` | `scheduler`, `tui` |
 | `scheduler` | `domain`, `clock`, `config`, `filter`, `store`, `governor`, `discovery` | `ops`, `tui` |
-| `ops` | `domain`, `clock`, `config`, `filter`, `ghclient`, `governor` | `scheduler`, `tui` |
+| `ops` | `domain`, `clock`, `config`, `filter`, `ghclient`, `ghlink`, `governor` | `scheduler`, `tui` |
 | `cli` | anything except `tui` | `tui` |
 | `tui` (root) | anything below, every tab, `settings` | nothing |
 | `tui/<tab>` | anything below, a pane | another tab, the root |

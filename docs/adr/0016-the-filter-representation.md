@@ -105,7 +105,7 @@ The server's `created` parameter filters on `created_at`, and [cli-surface](../f
 
 **The axis is spelled `repo:OWNER/REPO` in the filter input's grammar.** This section previously stated the lean above without deciding, and the gap it left ran for a release: the grammar carried no repository token, so the axis could be matched but never stated, and no config key could be added for a setting the Settings view could neither show nor edit ([settings](../features/settings/requirements.md) R17). Issue #102 took the decision.
 
-`Match` plus the grammar are the axis's whole surface. `ParseQuery` accepts `repo:OWNER/REPO` and `repo:HOST/OWNER/REPO` through `domain.ParseRepoRef`, the one validation door ([ADR-0009](./0009-repository-identity-is-host-qualified.md)). Repeated tokens accumulate, OR within the axis. `QueryString` renders the bare `OWNER/REPO` form, which round-trips exactly because `NewRepoID` admits no host but github.com. `Query()` still emits nothing for the axis and cannot, because no such parameter exists.
+`Match` plus the grammar are the axis's whole surface. `ParseQuery` accepts `repo:OWNER/REPO` and `repo:HOST/OWNER/REPO` through `domain.ParseRepoRef`, the one validation door ([ADR-0009](./0009-host-qualified-repo-identity.md)). Repeated tokens accumulate, OR within the axis. `QueryString` renders the bare `OWNER/REPO` form, which round-trips exactly because `NewRepoID` admits no host but github.com. `Query()` still emits nothing for the axis and cannot, because no such parameter exists.
 
 ### The working directory's repository is a marker, not an identity
 

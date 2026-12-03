@@ -22,7 +22,7 @@ Tick one channel and give the version it reports.
 
 - [ ] `gh` extension: `gh extension list`
 - [ ] Homebrew: `brew list --versions gh-runs`
-- [ ] `go install`: `gh-runs version`
+- [ ] `go install`: `gh-runs --version`
 
 Version:
 

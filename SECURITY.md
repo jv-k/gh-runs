@@ -20,7 +20,7 @@ Never include a real token in a report. Redact it.
 | v2 (prerelease) | Yes |
 | v1 (`delete-workflow-runs`) | No, unmaintained |
 
-v2 is in development and nothing is installable yet. Once v2 ships, fixes land on the latest v2 release.
+v2 is in prerelease. Fixes land on `main` and on the latest v2 release.
 
 ## What is in scope
 
