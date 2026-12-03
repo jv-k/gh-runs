@@ -38,9 +38,8 @@ func rootWithWorkflowScope(t *testing.T, scope workflows.Scope, current func() (
 
 // TestWorkflowScopeReachesTheTab pins that R0's scope is wired end to end from the root's
 // seams: constructed under this-repo, the Workflows tab's fan-out covers the working
-// directory's repository alone. The setting that selects the scope is [settings] R19's and is
-// not built, so main.go states no scope and the tab runs the all-repos default; this asserts
-// the path that setting will drive is real rather than notional.
+// directory's repository alone. main.go drives it from the configured scope ([settings] R19),
+// and wiring_test.go's TestTheConfiguredScopesReachTheTabs pins that hand-off.
 func TestWorkflowScopeReachesTheTab(t *testing.T) {
 	hit := rootWithWorkflowScope(t, workflows.ScopeThisRepo, func() (domain.RepoID, bool) {
 		return repoID("acme", "infra"), true
@@ -92,7 +91,7 @@ func rootWithStorageScope(t *testing.T, scope storage.Scope, current func() (dom
 // TestStorageScopeReachesTheTab pins that [storage-reclamation] R0's scope is wired end to
 // end from the root's seams: constructed under this-repo, the Storage tab's fan-out covers
 // the working directory's repository alone. R0 requires both code paths to exist and both to
-// be correct, and this asserts the one the setting will drive is real rather than notional.
+// be correct, and this asserts the one the setting drives is real rather than notional.
 func TestStorageScopeReachesTheTab(t *testing.T) {
 	hit := rootWithStorageScope(t, storage.ScopeThisRepo, func() (domain.RepoID, bool) {
 		return repoID("acme", "infra"), true

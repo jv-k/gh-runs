@@ -432,11 +432,9 @@ func TestStartRefusesASecondOperationWhileOneRuns(t *testing.T) {
 // else, so the second deletion refuses to start and names the log, exactly as an
 // unwritable log does (R29, AC20).
 //
-// No surface reaches this today: the Feed's Purge is the only in-process launcher, and
-// logview's and storage's planners stop at Plan. The test drives the two entries directly,
-// which is the shape the queued callers will take (log-viewer R17, storage-reclamation
-// R17). It is written now because the harm is silent and permanent: a split log is
-// discovered by a person asking what a Purge destroyed, after the answer stopped being
+// The Feed's Purge and the Storage tab's Reclamation both launch in-process, so two
+// deletions can overlap. The test drives the two entries directly. It matters because the
+// harm is silent and permanent: a split log is discovered by a person asking what a Purge destroyed, after the answer stopped being
 // recoverable.
 func TestConcurrentDeletionsCannotBothHoldTheLog(t *testing.T) {
 	h := newHarness(t, "delete_ok", 50, 50)

@@ -1,6 +1,7 @@
 package filter_test
 
 import (
+	"slices"
 	"strings"
 	"testing"
 
@@ -32,10 +33,10 @@ func TestParseStatusClassifies(t *testing.T) {
 			if err := f.ParseStatus(c.value); err != nil {
 				t.Fatalf("ParseStatus(%q) returned error %v, want nil", c.value, err)
 			}
-			if !equalStatuses(f.Statuses, c.wantStatuses) {
+			if !slices.Equal(f.Statuses, c.wantStatuses) {
 				t.Fatalf("after ParseStatus(%q), Statuses = %v, want %v", c.value, f.Statuses, c.wantStatuses)
 			}
-			if !equalConclusions(f.Conclusions, c.wantConclusions) {
+			if !slices.Equal(f.Conclusions, c.wantConclusions) {
 				t.Fatalf("after ParseStatus(%q), Conclusions = %v, want %v", c.value, f.Conclusions, c.wantConclusions)
 			}
 		})
@@ -54,10 +55,10 @@ func TestParseStatusAccumulates(t *testing.T) {
 	}
 	wantS := []domain.Status{domain.StatusQueued, domain.StatusWaiting}
 	wantC := []domain.Conclusion{domain.ConclusionFailure}
-	if !equalStatuses(f.Statuses, wantS) {
+	if !slices.Equal(f.Statuses, wantS) {
 		t.Fatalf("Statuses = %v, want %v", f.Statuses, wantS)
 	}
-	if !equalConclusions(f.Conclusions, wantC) {
+	if !slices.Equal(f.Conclusions, wantC) {
 		t.Fatalf("Conclusions = %v, want %v", f.Conclusions, wantC)
 	}
 }
@@ -75,10 +76,10 @@ func TestParseStatusDeduplicates(t *testing.T) {
 	}
 	wantS := []domain.Status{domain.StatusQueued}
 	wantC := []domain.Conclusion{domain.ConclusionFailure}
-	if !equalStatuses(f.Statuses, wantS) {
+	if !slices.Equal(f.Statuses, wantS) {
 		t.Fatalf("Statuses = %v, want %v: repeated values must not duplicate", f.Statuses, wantS)
 	}
-	if !equalConclusions(f.Conclusions, wantC) {
+	if !slices.Equal(f.Conclusions, wantC) {
 		t.Fatalf("Conclusions = %v, want %v: repeated values must not duplicate", f.Conclusions, wantC)
 	}
 }
@@ -128,28 +129,4 @@ func TestParseStatusAcceptsEveryEnumValue(t *testing.T) {
 			t.Fatalf("ParseStatus(%q) did not classify as the sole Conclusion: %v / %v", c, f.Statuses, f.Conclusions)
 		}
 	}
-}
-
-func equalStatuses(got, want []domain.Status) bool {
-	if len(got) != len(want) {
-		return false
-	}
-	for i := range got {
-		if got[i] != want[i] {
-			return false
-		}
-	}
-	return true
-}
-
-func equalConclusions(got, want []domain.Conclusion) bool {
-	if len(got) != len(want) {
-		return false
-	}
-	for i := range got {
-		if got[i] != want[i] {
-			return false
-		}
-	}
-	return true
 }

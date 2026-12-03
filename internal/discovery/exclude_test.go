@@ -98,8 +98,8 @@ func TestExclusionRemovesARepositoryFromAFullAccount(t *testing.T) {
 // TestPollSetOrderIsDeterministic pins that the published set is stable rather than
 // map-ordered, so a failing consumer test is reproducible. The order is not a priority
 // and no consumer reads it as one: R7's pin half, which would have been a priority, is
-// deferred to issue #97 because cadence belongs to the scheduler's tier policy
-// (ADR-0021) and nothing discovery publishes is consumed for order.
+// the scheduler's (SetPinned, #97), because cadence belongs to its tier policy (ADR-0021)
+// and nothing discovery publishes is consumed for order.
 func TestPollSetOrderIsDeterministic(t *testing.T) {
 	h := newHarness(t, "pass_basic", "")
 

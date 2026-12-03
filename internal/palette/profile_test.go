@@ -33,14 +33,13 @@ func TestDetectCapabilityIgnoresTheColourVariables(t *testing.T) {
 	var piped bytes.Buffer
 	environ := []string{"TERM=xterm-256color", "NO_COLOR=1", "CLICOLOR_FORCE=1", "CLICOLOR=0"}
 
-	if got := colorprofile.Detect(&piped, environ); got == colorprofile.NoTTY {
-		t.Skip("the library no longer raises a piped stream on CLICOLOR_FORCE; the guard below is moot")
-	}
-	if got := palette.DetectCapability(&piped, environ); got != colorprofile.NoTTY {
-		t.Errorf("DetectCapability on a piped stream = %v, want NoTTY; the colour variables must not reach Detect", got)
-	}
-	if got, want := palette.DetectCapability(&piped, environ), colorprofile.Detect(&piped, []string{"TERM=xterm-256color"}); got != want {
-		t.Errorf("DetectCapability = %v, want %v: the same answer as detection with the variables absent", got, want)
+	// The piped half guards against the library raising a piped stream on CLICOLOR_FORCE.
+	// If a later version stops doing that the guard is moot, but the terminal half below
+	// still holds, so only this half is conditional.
+	if colorprofile.Detect(&piped, environ) == colorprofile.NoTTY {
+		t.Log("the library no longer raises a piped stream on CLICOLOR_FORCE; the piped guard is moot")
+	} else if got, want := palette.DetectCapability(&piped, environ), colorprofile.Detect(&piped, []string{"TERM=xterm-256color"}); got != want || got != colorprofile.NoTTY {
+		t.Errorf("DetectCapability on a piped stream = %v, want %v (NoTTY): the colour variables must not reach Detect", got, want)
 	}
 
 	// A terminal still detects what it can carry. TTY_FORCE is the library's own way to say
