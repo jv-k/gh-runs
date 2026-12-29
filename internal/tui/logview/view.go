@@ -356,9 +356,9 @@ func workflowLabel(r domain.Run) string {
 	return r.Name
 }
 
-// noColour reports whether NO_COLOR is set in the environment, read once at construction
-// because it is a process-wide fact (R10). An empty value means colour is on, matching the
-// NO_COLOR convention that any non-empty value disables colour.
+// noColour checks for NO_COLOR at construction. Even an empty value suppresses
+// colour in the pane (R10, settings AC9).
 func noColour() bool {
-	return os.Getenv("NO_COLOR") != ""
+	_, set := os.LookupEnv("NO_COLOR")
+	return set
 }

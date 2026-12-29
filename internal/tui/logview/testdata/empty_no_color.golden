@@ -1,0 +1,11 @@
+cli/cli · CI · Job: build
+
+COMMAND /usr/bin/go test ./...
+ok      github.com/example/pkg  0.42s
+WARNING this package is deprecated
+ERROR   FAIL github.com/example/broken
+NOTICE  coverage is 87 percent
+DEBUG   cache key resolved to abc123
+##[set-output]name=result::ok
+
+t timestamps · space fold · / search · D delete logs · e export · r refetch · esc close

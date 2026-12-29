@@ -1,6 +1,7 @@
 package logview
 
 import (
+	"strings"
 	"testing"
 
 	tea "charm.land/bubbletea/v2"
@@ -21,6 +22,7 @@ import (
 // the state machine actually paints.
 func goldenPane(raw []byte) Model {
 	m := New(Options{Profile: keys.Standard})
+	m.noColor = false // keep the colour goldens stable when the caller sets NO_COLOR
 	m, _ = m.Update(tea.WindowSizeMsg{Width: 100, Height: 30})
 	m, _ = m.Open(testRun(), testJob(), writableRepo(), true)
 	m = m.onFetched(logFetchedMsg{jobID: testJob().ID, data: raw})
@@ -53,6 +55,17 @@ func TestGoldenFoldExpanded(t *testing.T) {
 // unrecognised marker rendered verbatim (R7, R8, R9).
 func TestGoldenStyledMarkers(t *testing.T) {
 	goldie.New(t).Assert(t, "styled_markers", []byte(goldenPane(styledLog()).View()))
+}
+
+// An empty NO_COLOR must suppress the pane's own colour before any terminal
+// profile can strip the styling (settings AC9, log viewer R10).
+func TestGoldenEmptyNoColor(t *testing.T) {
+	t.Setenv("NO_COLOR", "")
+	view := loaded(t, styledLog()).View()
+	if strings.Contains(view, "\x1b[") {
+		t.Fatal("the pane emitted ANSI styling with an empty NO_COLOR")
+	}
+	goldie.New(t).Assert(t, "empty_no_color", []byte(view))
 }
 
 // TestGoldenSanitized is the security golden: a log line carrying ANSI escapes and control
