@@ -722,7 +722,7 @@ func (m Model) capLabelLine() (string, bool) {
 	}
 	label := fmt.Sprintf("%s of ~%s", commafy(reachable), commafy(claimed))
 	if len(m.totals) > 1 {
-		label += fmt.Sprintf(", %d repos capped", capped)
+		label += fmt.Sprintf(", %d %s capped", capped, plural(capped, "repo", "repos"))
 	}
 	return styleCapLabel.Render(label), true
 }

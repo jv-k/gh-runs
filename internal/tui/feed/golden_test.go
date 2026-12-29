@@ -2,6 +2,7 @@ package feed
 
 import (
 	"errors"
+	"strings"
 	"testing"
 	"time"
 
@@ -103,6 +104,14 @@ func TestGoldenCapLabel(t *testing.T) {
 	// One filtered repository, reachable 1,000 of a claimed 18,258 (R24, held state).
 	m.totals[id.String()] = capTotal{reachable: 1000, claimed: 18258}
 	goldie.New(t).Assert(t, "cap_label", []byte(m.View()))
+
+	// The count names the capped repositories, not all repositories in the Feed.
+	m.totals[repoID("cli", "other").String()] = capTotal{reachable: 2, claimed: 2}
+	view := m.View()
+	if !strings.Contains(view, "1 repo capped") {
+		t.Fatalf("one capped repository should use the singular:\n%s", view)
+	}
+	goldie.New(t).Assert(t, "cap_label_one_capped", []byte(view))
 }
 
 // TestGoldenActionStates fixes R36's third case: the four action states the gate
